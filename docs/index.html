@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c1820">
+  <meta name="description" content="DISCERN studies how observed origin–destination dynamics can calibrate interpretable route-choice models. Explore the method, research poster and algorithm pseudocode.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="DISCERN — Route-choice calibration using observed OD flows">
+  <meta property="og:description" content="Discrete Choice with Embedded Representation Networks. Research methodology, poster and pseudocode.">
+  <meta property="og:url" content="https://scholarhaozheng.github.io/DISCERN/">
+  <meta property="og:image" content="https://scholarhaozheng.github.io/DISCERN/assets/discern-social.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="DISCERN — Route-choice calibration using observed OD flows">
+  <meta name="twitter:card" content="summary_large_image">
+  <title>DISCERN — Route-choice calibration using observed OD flows</title>
+  <link rel="canonical" href="https://scholarhaozheng.github.io/DISCERN/">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#overview">Skip to research</a>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#top" aria-label="DISCERN home"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M9 7v26h9c19 0 19-26 0-26H9Z"/><path d="M9 20h23"/><circle cx="9" cy="20" r="3"/><circle cx="31" cy="20" r="3"/></svg><span>DISCERN</span></a>
+      <nav id="main-nav" aria-label="Main navigation">
+        <a href="#overview">The idea</a><a href="#method">Method</a><a href="#calibration">Calibration</a><a href="#study">Study design</a><a href="#resources">Resources</a><a class="nav-pseudocode" href="https://github.com/scholarhaozheng/DISCERN/blob/main/PSEUDOCODE_GUIDE.md">Read pseudocode</a>
+      </nav>
+      <a class="header-resource" href="https://github.com/scholarhaozheng/DISCERN/blob/main/PSEUDOCODE_GUIDE.md">Read pseudocode</a>
+      <button class="menu-toggle" aria-expanded="false" aria-controls="main-nav" aria-label="Open navigation" type="button"><span></span><span></span></button>
+    </div>
+    <div class="reading-progress" aria-hidden="true"><span></span></div>
+  </header>
+
+  <main>
+    <section class="hero" id="top">
+      <div class="shell hero-layout">
+        <div class="hero-copy">
+          <div class="eyebrow light"><span class="short-rule"></span>Transportation · Choice modeling</div>
+          <p class="hero-name">DISCERN</p>
+          <h1>Route-choice calibration<br><em>using observed OD flows.</em></h1>
+          <p class="hero-title">Discrete Choice with<br class="desktop-break"> Embedded Representation Networks</p>
+          <p class="hero-description">Observed OD flows provide the training target. Prediction error travels through an auxiliary network to calibrate an interpretable route-choice model.</p>
+          <div class="hero-actions"><a class="button button-mint" href="#method">Explore the method</a><a class="button button-ghost" href="poster.html">Read research poster</a></div>
+          <p class="research-status">Research in progress <span aria-hidden="true">/</span> Methodology</p>
+        </div>
+        <div class="hero-art">
+          <div class="art-label"><span>OD-BASED CALIBRATION</span><span>Conceptual view</span></div>
+          <img src="assets/hero-network.svg" width="640" height="620" alt="Historical OD and a choice representation enter an auxiliary predictor. Error against observed target OD calibrates the choice model, which is retained after training." fetchpriority="high">
+          <p class="art-caption">The auxiliary system learns from OD observations.<br>The calibrated choice model remains.</p>
+        </div>
+        <div class="hero-authors">
+          <span class="authors-label">Authors</span>
+          <div><strong>Hao Zheng</strong><span>Tsinghua University</span></div>
+          <div><strong>Han Zheng <sup>*</sup></strong><span>Beijing Jiaotong University</span></div>
+          <div><strong>George Giannopoulos</strong><span>Aristotle University of Thessaloniki (emeritus)</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="shell section overview" id="overview">
+      <div class="section-heading"><div><p class="eyebrow">The research question</p><h2>Demand is observed.<br><em>Choice is latent.</em></h2></div><p class="section-intro">Fare records reveal where journeys begin and end. The preferences behind the routes remain harder to observe.</p></div>
+      <div class="idea-layout">
+        <div class="idea-statement"><span class="statement-mark" aria-hidden="true">β</span><p>Can observed OD dynamics help calibrate the behavioral parameters of a route-choice model?</p></div>
+        <div class="idea-copy"><p>DISCERN embeds a differentiable discrete choice model (DCM) in an auxiliary OD prediction system. Path attributes determine utilities and path probabilities. CSTP expresses the probability of traversing each network section for a given origin–destination (OD) pair.</p><p>Historical OD observations provide the forecasting input; observed flows over the prediction horizon provide the target. Their prediction error calibrates the choice model. The fitted DCM is retained for standalone route-choice inference.</p><a class="inline-link" href="#calibration">See what the model retains</a></div>
+      </div>
+      <div class="principles">
+        <article><span class="principle-symbol">V</span><h3>Behavioral structure</h3><p>Path utilities and choice probabilities make the behavioral specification explicit.</p></article>
+        <article><span class="principle-symbol">∂ℒ</span><h3>System-level feedback</h3><p>OD prediction error supplies the signal for end-to-end parameter calibration.</p></article>
+        <article><span class="principle-symbol">β̂</span><h3>A retained choice model</h3><p>The calibrated DCM carries its utility structure and input conventions into use.</p></article>
+      </div>
+    </section>
+
+    <section class="method-section" id="method">
+      <div class="shell section">
+        <div class="section-heading"><div><p class="eyebrow">Inside DISCERN</p><h2>Model architecture<br><em>and calibration.</em></h2></div><p class="section-intro">The choice model produces a network representation. A GAT–GRU combines it with historical OD to predict future flows. Error against the observed targets updates the choice model through the complete chain.</p></div>
+        <div class="od-roles" aria-label="Two distinct roles for OD observations"><div><span class="role-label">Predictor input</span><h3>Historical OD</h3><p>Past observations provide the forecasting context.</p></div><div><span class="role-label target-label">Training target</span><h3>Observed target OD</h3><p>Flows in the prediction horizon define the error signal.</p></div></div>
+        <figure class="method-map"><div class="method-map-scroll"><a href="assets/discern-method.svg" target="_blank" rel="noreferrer" aria-label="Open the full-size method diagram"><img src="assets/discern-method.svg" alt="Choice, CSTP, encoder, OD forecaster and macro loss. Historical OD enters the forecaster; observed target OD enters the loss. Gradients return through the chain to the choice model." loading="lazy" width="1600" height="720"></a></div><ol class="mobile-method-path" aria-label="The complete calibration pathway"><li><a href="#panel-choice"><strong>Choice model</strong><span>Path attributes become utilities and route probabilities.</span></a></li><li><a href="#panel-cstp"><strong>CSTP</strong><span>Project route probabilities onto network sections.</span></a></li><li><a href="#panel-representation"><strong>Representation encoder</strong><span>Compress CSTP into a behavioral embedding.</span></a></li><li><a href="#panel-forecast"><strong>OD forecaster</strong><span>Combine the embedding with historical OD to predict future flows.</span></a></li><li><a href="#panel-calibrate"><strong>Prediction error</strong><span>Compare predictions with observed target OD. Backpropagate through the chain to calibrate choice.</span></a></li></ol><figcaption><strong>After calibration:</strong> retain the choice model for route-choice inference. <a href="assets/discern-method.svg" target="_blank" rel="noreferrer">Open the complete diagram</a></figcaption></figure>
+
+        <div class="method-explorer" data-tab-group>
+          <div class="explorer-heading"><h3>Model components</h3><span>Select a stage to explore</span></div>
+          <div class="method-tabs" role="tablist" aria-label="Method stages">
+            <button role="tab" id="tab-choice" aria-controls="panel-choice" aria-selected="true" tabindex="0" type="button"><span class="tab-glyph">V</span>Choice</button>
+            <button role="tab" id="tab-cstp" aria-controls="panel-cstp" aria-selected="false" tabindex="-1" type="button"><span class="tab-glyph">P</span>CSTP</button>
+            <button role="tab" id="tab-representation" aria-label="Representation encoder" aria-controls="panel-representation" aria-selected="false" tabindex="-1" type="button"><span class="tab-glyph">z</span>Encode</button>
+            <button role="tab" id="tab-forecast" aria-label="OD forecast" aria-controls="panel-forecast" aria-selected="false" tabindex="-1" type="button"><span class="tab-glyph">Î</span>Predict</button>
+            <button role="tab" id="tab-calibrate" aria-controls="panel-calibrate" aria-selected="false" tabindex="-1" type="button"><span class="tab-glyph">∂ℒ</span>Calibrate</button>
+          </div>
+          <div class="method-panel" role="tabpanel" id="panel-choice" aria-labelledby="tab-choice" tabindex="0">
+            <div class="panel-copy"><p class="eyebrow">Interpretable choice module</p><h3>Path utilities and <br>choice probabilities</h3><p>A utility specification expresses how path attributes enter the choice model. A Logit transformation normalizes utilities across the feasible paths of each OD pair.</p><p>Standard MNL uses shared coefficients. A hybrid TasteNet–MNL specification adds tastes generated from observed context features.</p><a class="inline-link" href="https://github.com/scholarhaozheng/DISCERN/blob/main/pseudocode/choice_and_cstp.pseudo">Read choice-module pseudocode</a></div>
+            <div class="panel-technical"><p class="equation-note">Standard MNL specification</p><div class="equation" aria-label="Standard MNL utility is the sum of shared coefficients times path attributes">V<sub>r</sub> = ∑<sub>k</sub> β<sub>k</sub>X<sub>rk</sub></div><div class="equation small-equation" aria-label="Path probability is the exponential of its utility divided by the sum over feasible paths">P<sub>r|od</sub> = <span class="fraction"><span>exp(V<sub>r</sub>)</span><span>∑<sub>j∈C<sub>od</sub></sub> exp(V<sub>j</sub>)</span></span></div><dl><div><dt>Inputs</dt><dd>Path attributes, feasible choice sets, choice parameters</dd></div><div><dt>Output</dt><dd>Path probabilities for each OD pair</dd></div></dl></div>
+          </div>
+          <div class="method-panel" role="tabpanel" id="panel-cstp" aria-labelledby="tab-cstp" tabindex="0">
+            <div class="panel-copy"><p class="eyebrow">Choice-driven section traversal probability</p><h3>Section-traversal <br>probabilities</h3><p>CSTP sums the probabilities of all candidate paths that traverse a section. It turns route-level choices into a structured, network-level representation.</p><p>Each entry is a section-use probability for an OD pair. A row can sum above one because a journey traverses several sections.</p><a class="inline-link" href="https://github.com/scholarhaozheng/DISCERN/blob/main/docs/METHOD.md#choice-driven-section-traversal-probability">Read the CSTP formulation</a></div>
+            <div class="panel-technical"><div class="equation">CSTP<sub>od,s</sub> = ∑<sub>r∈C<sub>od</sub></sub> P<sub>r|od</sub> δ<sub>rs</sub></div><p class="equation-note">δ<sub>rs</sub> = 1 when path r contains section s.</p><dl><div><dt>Inputs</dt><dd>Path probabilities and path–section incidence</dd></div><div><dt>Output</dt><dd>OD-specific section-traversal probabilities</dd></div></dl></div>
+          </div>
+          <div class="method-panel" role="tabpanel" id="panel-representation" aria-labelledby="tab-representation" tabindex="0">
+            <div class="panel-copy"><p class="eyebrow">Auxiliary representation</p><h3>CSTP representation <br>with an autoencoder</h3><p>An autoencoder learns a compact embedding of the high-dimensional CSTP representation. Reconstruction pretraining initializes the encoder on the training partition.</p><p>The encoder then adapts jointly with the choice module and the OD predictor under the macro-prediction objective.</p><a class="inline-link" href="https://github.com/scholarhaozheng/DISCERN/blob/main/pseudocode/calibrate.pseudo">Read calibration pseudocode</a></div>
+            <div class="panel-technical"><div class="equation">z = f<sub>enc</sub>(CSTP(β))</div><div class="representation-glyph" aria-hidden="true"><span>▥</span><i></i><span class="embedding-glyph">z</span><i></i><span>▥</span></div><dl><div><dt>Pretraining</dt><dd>Reconstruct training-period CSTP</dd></div><div><dt>Joint learning</dt><dd>Fine-tune the encoder through OD prediction</dd></div></dl></div>
+          </div>
+          <div class="method-panel" role="tabpanel" id="panel-forecast" aria-labelledby="tab-forecast" tabindex="0">
+            <div class="panel-copy"><p class="eyebrow">Auxiliary spatiotemporal learner</p><h3>OD prediction with <br>historical observations</h3><p>A graph-attention recurrent learner combines the behavioral embedding, historical OD sequences and station connectivity to predict future OD flows.</p><p>Historical observations enter as inputs. Observed future flows provide the targets against which those predictions are evaluated.</p><a class="inline-link" href="https://github.com/scholarhaozheng/DISCERN/blob/main/docs/METHOD.md#data-and-configuration">Read the data requirements</a></div>
+            <div class="panel-technical"><div class="equation">Î = f<sub>ST</sub>(I<sub>hist</sub>, z; θ<sub>ST</sub>)</div><dl><div><dt>Inputs</dt><dd>Historical OD, choice embedding and station graph</dd></div><div><dt>Training target</dt><dd>Observed OD for the prediction horizon</dd></div><div><dt>Learner</dt><dd>Graph attention and gated recurrent units</dd></div></dl></div>
+          </div>
+          <div class="method-panel" role="tabpanel" id="panel-calibrate" aria-labelledby="tab-calibrate" tabindex="0">
+            <div class="panel-copy"><p class="eyebrow">Macroscopic calibration signal</p><h3>Calibration through <br>OD prediction loss</h3><p>The macro loss propagates through the predictor, encoder and CSTP calculation to the choice parameters. The complete system is trained end to end.</p><p>The pseudocode uses validation performance to select checkpoints and calibration cycles. The selected system is evaluated on the test partition once.</p><a class="inline-link" href="https://github.com/scholarhaozheng/DISCERN/blob/main/pseudocode/iterative_calibration.pseudo">Read the iterative procedure</a></div>
+            <div class="panel-technical"><div class="equation">ℒ<sub>macro</sub>(Î, I<sub>true</sub>)</div><div class="gradient-chain"><span>Prediction</span><span>Representation</span><span>Choice parameters</span></div><p class="equation-note">Gradients connect the macro objective to β.</p><dl><div><dt>Selection</dt><dd>Validation score</dd></div><div><dt>Stopping</dt><dd>Parameter and ratio stability, or the cycle limit</dd></div></dl></div>
+          </div>
+          <div class="stage-navigation" hidden><button type="button" data-stage-prev>Previous</button><p class="stage-position" role="status" aria-live="polite"></p><button type="button" data-stage-next>Next stage</button></div>
+        </div>
+        <details class="original-figures"><summary><span>Method diagrams</span><span class="details-indicator" aria-hidden="true">+</span></summary><div class="figure-grid">
+          <a class="figure-thumb" href="assets/choice-architecture.png" data-lightbox="assets/choice-architecture.png" data-caption="Choice model, auxiliary learner, macro loss and retained DCM." data-title="Choice architecture"><span class="thumb-image"><img src="assets/choice-architecture.png" alt="Choice-model architecture" loading="lazy"></span><strong>Choice architecture</strong><span>Modules and calibration interface</span></a>
+          <a class="figure-thumb" href="assets/calibration-loop.png" data-lightbox="assets/calibration-loop.png" data-caption="Conceptual calibration loop connecting micro-level choices and macroscopic observations." data-title="Calibration loop"><span class="thumb-image"><img src="assets/calibration-loop.png" alt="Calibration loop" loading="lazy"></span><strong>Calibration loop</strong><span>The direction of the learning signal</span></a>
+          <a class="figure-thumb" href="assets/demand-realization.png" data-lightbox="assets/demand-realization.png" data-caption="Conceptual interactions between potential demand, individual choices and network conditions." data-title="Demand realization"><span class="thumb-image"><img src="assets/demand-realization.png" alt="Demand realization" loading="lazy"></span><strong>Demand realization</strong><span>Behavior and network conditions</span></a>
+        </div></details>
+      </div>
+    </section>
+
+    <section class="retained-section" id="calibration">
+      <div class="shell section">
+        <div class="section-heading"><div><p class="eyebrow light">After calibration</p><h2>The calibrated<br><em>choice model.</em></h2></div><p class="section-intro">The auxiliary networks provide the learning environment. The retained DCM brings its fitted utility structure into standalone choice inference.</p></div>
+        <div class="retained-layout" data-tab-group>
+          <div class="retained-mark" aria-hidden="true"><span class="beta-orbit orbit-one"></span><span class="beta-orbit orbit-two"></span><span class="beta-core">β̂</span><span class="orbit-label">CALIBRATED CHOICE MODEL</span></div>
+          <div class="retained-content">
+            <div class="model-tabs" role="tablist" aria-label="Retained choice model"><button role="tab" id="tab-mnl" aria-controls="panel-mnl" aria-selected="true" tabindex="0" type="button">Standard MNL</button><button role="tab" id="tab-hybrid" aria-controls="panel-hybrid" aria-selected="false" tabindex="-1" type="button">Hybrid TasteNet–MNL</button></div>
+            <div role="tabpanel" id="panel-mnl" aria-labelledby="tab-mnl" tabindex="0"><h3>Utility specification<br>and shared coefficients</h3><ul class="retained-list"><li>Calibrated coefficient vector</li><li>Utility equation and candidate-path rules</li><li>Attribute definitions, units and preprocessing</li></ul><p>Use the retained coefficients, utility specification and path attributes to recompute route-choice probabilities.</p></div>
+            <div role="tabpanel" id="panel-hybrid" aria-labelledby="tab-hybrid" tabindex="0"><h3>Utility coefficients<br>that vary with context</h3><ul class="retained-list"><li>Shared coefficients and hybrid utility equation</li><li>TasteNet architecture and trained weights</li><li>Context inputs, transformations and aggregation rules</li><li>Path attributes, units and choice-set definitions</li></ul><p>The parameter-generating network stays within the retained DCM. The auxiliary CSTP encoder and OD predictor remain outside it.</p></div>
+          </div>
+        </div>
+        <div class="calibration-notes"><div><h3>Carry the choice state forward</h3><p>Each cycle starts from the preceding cycle's selected choice parameters.</p></div><div><h3>Track stability and performance</h3><p>Coefficient changes and ratios measure stability across calibration cycles.</p></div><div><h3>Evaluate the selected system</h3><p>The selected complete system is evaluated on the test partition after selection is fixed.</p></div></div>
+      </div>
+    </section>
+
+    <section class="shell section study-section" id="study">
+      <div class="section-heading"><div><p class="eyebrow">Research design</p><h2>Suzhou Metro<br><em>study design.</em></h2></div><p class="section-intro">The study design uses chronological Suzhou Metro OD observations to examine the effects of choice specification and parameter calibration.</p></div>
+      <div class="study-facts"><div><strong>154</strong><span>Metro stations</span></div><div><strong>15 <small>min</small></strong><span>Observation interval</span></div><div><strong>2023</strong><span>Chronological study period</span></div></div>
+      <div class="study-grid"><div><h3>Chronological data split</h3><p>Training estimates parameters and preprocessing. Validation guides selection. Testing evaluates the selected system.</p><div class="timeline"><div class="timeline-training"><span>Training</span><strong>March–April</strong><small>Parameter learning</small></div><div class="timeline-validation"><span>Validation</span><strong>May 1–10</strong><small>Model selection</small></div><div class="timeline-test"><span>Test</span><strong>May 11–20</strong><small>Final evaluation</small></div></div><p class="study-note">Training, validation and test targets occupy separate chronological periods.</p></div>
+      <div class="comparison-design"><h3>What the comparisons examine</h3><div><span class="comparison-symbol">β</span><p><strong>Initialization & calibration</strong>Literature-informed, neutral and alternative starts; trainable versus fixed choice parameters.</p></div><div><span class="comparison-symbol">z</span><p><strong>Behavioral representation</strong>The full framework compared with a predictor without the choice module and a frozen random-choice module.</p></div></div></div>
+      <div class="proposed-evaluation"><div class="proposed-heading"><span class="tag">Proposed evaluation</span><h3>Behavioral evaluation<br>of the retained DCM</h3></div><div><h4>Attribute-response checks</h4><p>Vary attributes in a fixed choice situation and examine the direction and magnitude of the probability responses.</p></div><div><h4>Independent observations</h4><p>Compare probabilities with independently observed route choices. For a network check, weight path probabilities by matching OD volumes and compare the resulting section flows with independent section counts.</p></div></div>
+    </section>
+
+    <section class="resources-section" id="resources">
+      <div class="shell section">
+        <div class="section-heading"><div><p class="eyebrow">Research materials</p><h2>Poster<br><em>and pseudocode.</em></h2></div><p class="section-intro">The poster presents the model architecture and study design. The pseudocode specifies choice probabilities, calibration and retained-model export.</p></div>
+        <div class="poster-feature">
+          <a class="poster-art" href="poster.html" aria-label="Open the DISCERN poster reader"><img src="assets/poster-preview.png" alt="The complete DISCERN methodology poster" width="1600" height="1026" loading="lazy"><span class="poster-open">Open poster reader</span></a>
+          <div class="poster-copy"><p class="eyebrow">Methodology poster · Research in progress</p><h3>DISCERN<br>methodology poster</h3><p>Architecture, mathematical formulation, calibration design and the proposed behavioral evaluation.</p><div class="poster-actions"><a class="button button-dark" href="poster.html">Read the poster</a><a class="inline-link" href="discern-poster.pdf" download="DISCERN-research-poster.pdf">Download vector PDF</a></div></div>
+        </div>
+        <div class="resource-list">
+          <a href="https://github.com/scholarhaozheng/DISCERN/blob/main/PSEUDOCODE_GUIDE.md"><span class="resource-type">Pseudocode · Three modules</span><div><h3>Pseudocode reading guide</h3><p>Algorithm specifications: choice probabilities, end-to-end calibration and iterative model selection.</p></div><span class="resource-action">Read guide</span></a>
+          <a href="https://github.com/scholarhaozheng/DISCERN/blob/main/docs/METHOD.md"><span class="resource-type">Technical notes</span><div><h3>Method & data conventions</h3><p>Choice specifications, CSTP, preprocessing and the study protocol.</p></div><span class="resource-action">Read notes</span></a>
+          <a href="https://github.com/scholarhaozheng/DISCERN"><span class="resource-type">Repository</span><div><h3>DISCERN on GitHub</h3><p>Method documentation, pseudocode and citation information.</p></div><span class="resource-action">View repository</span></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="shell section citation-section" id="citation">
+      <div class="citation-copy"><p class="eyebrow">Authors & citation</p><h2>Authors<br><em>and citation.</em></h2><p>Hao Zheng · Han Zheng · George Giannopoulos</p><p class="citation-description"><cite>DISCERN: Discrete Choice with Embedded Representation Networks.</cite> Research methodology and pseudocode.</p><a class="inline-link" href="mailto:han_zheng@bjtu.edu.cn">Contact Han Zheng</a><span class="contact-note">Corresponding author</span></div>
+      <div class="citation-card"><div class="citation-card-header"><span>BibTeX</span><div><a href="citation.bib" download>Download</a><button type="button" id="copy-citation">Copy citation</button></div></div><pre id="bibtex">@misc{zheng_discern,
+  author = {Zheng, Hao and Zheng, Han
+            and Giannopoulos, George},
+  title = {{DISCERN}: Discrete Choice with
+           Embedded Representation Networks},
+  howpublished = {Research methodology
+                  and pseudocode},
+  url = {https://github.com/scholarhaozheng/DISCERN}
+}</pre><p id="copy-status" role="status" aria-live="polite"></p></div>
+    </section>
+  </main>
+  <footer class="site-footer"><div class="shell footer-inner"><a class="footer-brand" href="#top">DISCERN<span>Discrete Choice with Embedded Representation Networks</span></a><div><a href="https://github.com/scholarhaozheng/DISCERN">GitHub</a><a href="poster.html">Poster</a><a href="#citation">Citation</a></div><p>Research in progress · Methodology</p></div></footer>
+  <dialog id="figure-dialog" aria-labelledby="figure-title"><div class="dialog-header"><h2 id="figure-title">Method diagram</h2><button type="button" id="close-figure" aria-label="Close figure">×</button></div><div class="figure-tools"><button type="button" id="figure-size" aria-pressed="false">Readable size</button><span>Scroll to inspect an enlarged diagram.</span></div><div class="dialog-image-wrap" tabindex="0" role="region" aria-label="Method diagram viewer"><img id="figure-image" alt=""></div><p id="figure-caption"></p><a id="figure-original" class="inline-link" target="_blank" rel="noreferrer">Open full-size image</a></dialog>
+</body>
+</html>

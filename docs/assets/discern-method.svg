@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="720" viewBox="0 0 1600 720" fill="none" role="img" aria-labelledby="title desc">
+<title id="title">Observed OD targets guide DISCERN calibration</title>
+<desc id="desc">Path attributes and the choice state produce path probabilities. CSTP projects these probabilities onto network sections, then an encoder creates a compact embedding. Historical OD enters the OD forecaster separately. The forecaster's predicted OD is compared with observed target OD to form the macro loss. Its gradient passes backward through the full chain and updates the choice model and auxiliary networks. After calibration, retain the DCM: MNL keeps coefficients and utility and input conventions; hybrid models also keep TasteNet architecture and weights. Remove the auxiliary encoder and OD forecaster.</desc>
+<defs>
+<marker id="forward" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="7" markerHeight="7" orient="auto"><path d="m3 2 7 4-7 4" stroke="#54727d" stroke-width="1.6" fill="none"/></marker>
+<marker id="target" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="7" markerHeight="7" orient="auto"><path d="m3 2 7 4-7 4" stroke="#9a723d" stroke-width="1.6" fill="none"/></marker>
+<marker id="gradient" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="7" markerHeight="7" orient="auto"><path d="m3 2 7 4-7 4" stroke="#237f6d" stroke-width="1.6" fill="none"/></marker>
+</defs>
+<path d="M0 0h1600v720H0z" fill="#f5f8f8"/>
+<g font-family="Arial, Helvetica, sans-serif">
+<text x="52" y="55" fill="#0c1820" font-size="33" font-weight="600" letter-spacing="-.6">Observed OD sets the target. Prediction error calibrates the choice.</text>
+<path d="M52 84h1496" stroke="#d4dfe2"/>
+<text x="52" y="149" fill="#54727d" font-size="24" font-weight="600">Path attributes</text>
+<text x="52" y="181" fill="#54727d" font-size="23">+ initial choice state</text>
+<path d="M185 199v33" stroke="#54727d" stroke-width="2" marker-end="url(#forward)"/>
+<path d="M934 111h251v83H934z" fill="#e7eeee"/>
+<text x="1059" y="146" text-anchor="middle" fill="#0c1820" font-size="25" font-weight="600">Historical OD</text>
+<text x="1059" y="178" text-anchor="middle" fill="#54727d" font-size="23">Predictor input</text>
+<path d="M1059 194v47" stroke="#54727d" stroke-width="2" marker-end="url(#forward)"/>
+<path d="M1262 111h286v83h-286z" fill="#f1e7d7"/>
+<text x="1405" y="146" text-anchor="middle" fill="#725126" font-size="25" font-weight="600">Observed target OD</text>
+<text x="1405" y="178" text-anchor="middle" fill="#725126" font-size="23">Training target</text>
+<path d="M1405 194v47" stroke="#9a723d" stroke-width="2" marker-end="url(#target)"/>
+<path d="M52 246h268v219H52z" fill="#0c1820"/>
+<path d="M52 246h268" stroke="#66d6bd" stroke-width="4"/>
+<text x="74" y="285" fill="#66d6bd" font-size="23" font-weight="600">CHOICE MODEL</text>
+<text x="74" y="331" fill="#f5f8f8" font-size="24" font-weight="600">Utility → probability</text>
+<text x="74" y="383" fill="#e6c394" font-family="Georgia, 'Times New Roman', serif" font-size="32" font-style="italic">V → P(r | od)</text>
+<text x="74" y="435" fill="#afc0c6" font-size="23">Trainable choice state</text>
+<path d="M320 357h45" stroke="#54727d" stroke-width="2" marker-end="url(#forward)"/>
+<text x="390" y="298" fill="#0c1820" font-size="31" font-weight="600">CSTP</text>
+<g transform="translate(390 325)" fill="#237f6d">
+<path d="M0 0h17v17H0zM24 24h17v17H24zM48 48h17v17H48zM72 0h17v17H72z" opacity=".22"/>
+<path d="M24 0h17v17H24zM48 24h17v17H48zM72 48h17v17H72zM0 48h17v17H0z" opacity=".5"/>
+<path d="M48 0h17v17H48zM72 24h17v17H72zM24 48h17v17H24z"/>
+<path d="M0 24h17v17H0z" opacity=".12"/>
+</g>
+<text x="390" y="427" fill="#54727d" font-size="23">Section-use probabilities</text>
+<text x="390" y="457" fill="#54727d" font-size="23">for each OD pair</text>
+<path d="M590 357h56" stroke="#54727d" stroke-width="2" marker-end="url(#forward)"/>
+<text x="672" y="298" fill="#0c1820" font-size="31" font-weight="600">Encoder</text>
+<g transform="translate(672 328)" stroke="#54727d" stroke-width="1.8">
+<path d="M0 0 48 15v36L0 66zM48 15h37v36H48M85 15l48-15v66L85 51"/>
+<path d="M48 15h37v36H48z" fill="#66d6bd" fill-opacity=".45" stroke="#237f6d"/>
+</g>
+<text x="672" y="427" fill="#54727d" font-size="23">Compact</text>
+<text x="672" y="457" fill="#54727d" font-size="23">choice embedding, z</text>
+<path d="M873 357h56" stroke="#54727d" stroke-width="2" marker-end="url(#forward)"/>
+<text x="953" y="298" fill="#0c1820" font-size="29" font-weight="600">OD forecaster</text>
+<text x="953" y="337" fill="#54727d" font-size="23">GAT–GRU</text>
+<g transform="translate(955 361)" stroke="#54727d" stroke-width="1.8">
+<path d="M8 6 43 31 78 6M8 6h70"/><g fill="#f5f8f8"><circle cx="8" cy="6" r="6"/><circle cx="43" cy="31" r="6"/><circle cx="78" cy="6" r="6"/></g>
+</g>
+<text x="953" y="427" fill="#54727d" font-size="23">Historical OD + z</text>
+<text x="953" y="457" fill="#54727d" font-size="23">→ predicted OD</text>
+<path d="M1172 357h92" stroke="#54727d" stroke-width="2" marker-end="url(#forward)"/>
+<text x="1218" y="340" text-anchor="middle" fill="#237f6d" font-family="Georgia, serif" font-size="30" font-style="italic">Î</text>
+<text x="1290" y="298" fill="#0c1820" font-size="31" font-weight="600">Macro loss</text>
+<text x="1290" y="379" fill="#237f6d" font-family="Georgia, 'Times New Roman', serif" font-size="34" font-style="italic">ℒ(Î, I<tspan baseline-shift="sub" font-size="24">true</tspan>)</text>
+<text x="1290" y="427" fill="#54727d" font-size="23">Compare prediction</text>
+<text x="1290" y="457" fill="#54727d" font-size="23">with observed target</text>
+<path d="M1405 477v38H185v-38" stroke="#237f6d" stroke-width="2.3" marker-end="url(#gradient)"/>
+<path d="M748 515v-38" stroke="#237f6d" stroke-width="2" marker-end="url(#gradient)"/>
+<path d="M1059 515v-38" stroke="#237f6d" stroke-width="2" marker-end="url(#gradient)"/>
+<path d="m1229 508-12 7 12 7M941 508l-12 7 12 7M633 508l-12 7 12 7M345 508l-12 7 12 7" stroke="#237f6d" stroke-width="2"/>
+<text x="813" y="557" text-anchor="middle" fill="#237f6d" font-size="24" font-weight="600">Backpropagate through the full chain → update choice and auxiliary weights</text>
+<path d="M52 421H27v228h29" stroke="#237f6d" stroke-width="2" marker-end="url(#gradient)"/>
+<path d="M66 605h1482v99H66z" fill="#e5f0ed"/>
+<path d="M66 605h1482" stroke="#bad5cc"/>
+<text x="86" y="642" fill="#237f6d" font-size="24" font-weight="600">RETAIN THE DCM</text>
+<text x="86" y="678" fill="#54727d" font-size="23">Standalone route choice</text>
+<text x="428" y="642" fill="#0c1820" font-size="23">MNL: coefficients + utility and input conventions</text>
+<text x="428" y="678" fill="#0c1820" font-size="23">Hybrid: also retain TasteNet architecture and weights</text>
+<path d="M1057 624v62" stroke="#bad5cc"/>
+<text x="1083" y="642" fill="#54727d" font-size="23" font-weight="600">REMOVE AUXILIARY NETWORKS</text>
+<text x="1083" y="678" fill="#54727d" font-size="23">Representation encoder + OD forecaster</text>
+</g></svg>

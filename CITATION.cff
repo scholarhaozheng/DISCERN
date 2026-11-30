@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+message: "Please cite these research materials when referring to the DISCERN framework."
+title: "DISCERN: Discrete Choice with Embedded Representation Networks"
+type: software
+authors:
+  - family-names: Zheng
+    given-names: Hao
+    affiliation: Tsinghua University
+    orcid: "https://orcid.org/0009-0004-8845-5137"
+  - family-names: Zheng
+    given-names: Han
+    affiliation: Beijing Jiaotong University
+    orcid: "https://orcid.org/0009-0009-8531-1679"
+  - family-names: Giannopoulos
+    given-names: George
+    affiliation: Aristotle University of Thessaloniki (emeritus)
+    orcid: "https://orcid.org/0000-0002-9461-7866"
+repository-code: "https://github.com/scholarhaozheng/DISCERN"
+url: "https://github.com/scholarhaozheng/DISCERN"
+abstract: >-
+  Research methodology and pseudocode for calibrating differentiable route-choice
+  models through an auxiliary origin-destination flow prediction task.
+keywords:
+  - discrete choice
+  - route choice
+  - behavioral calibration
+  - origin-destination flows
+  - pseudocode

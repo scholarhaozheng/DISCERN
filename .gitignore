@@ -1,0 +1,53 @@
+# Experiment results and rendered result figures
+[Rr][Ee][Ss][Uu][Ll][Tt][Ss]/
+outputs/
+runs/
+logs/
+checkpoints/
+wandb/
+tensorboard/
+*.pt
+*.pth
+*.ckpt
+*.h5
+*.npy
+*.npz
+*.pkl
+
+# Local source material and data
+data/
+datasets/
+manuscript/
+local-backups/
+*.zip
+*.7z
+*.db
+*.sqlite*
+*.csv
+*.tsv
+*.xlsx
+
+# Local environments and credentials
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+node_modules/
+__pycache__/
+*.pyc
+.cache/
+.pytest_cache/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Temporary build files
+tmp/
+*.log
+*.aux
+*.out
+*.synctex.gz
+*.fls
+*.fdb_latexmk

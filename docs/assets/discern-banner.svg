@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="840" viewBox="0 0 1600 840" fill="none" role="img" aria-labelledby="title desc">
+  <title id="title">DISCERN: Discrete Choice with Embedded Representation Networks</title>
+  <desc id="desc">Route-choice calibration using observed OD flows. A choice model provides a representation to an auxiliary OD predictor. Historical OD is an input; observed target OD is compared with predicted OD to form the calibration loss. Prediction-error gradients update the choice model, which is retained after calibration. Research in progress.</desc>
+  <rect width="1600" height="840" fill="#0c1820"/>
+  <path d="M110 104h48" stroke="#e6c394" stroke-width="3" stroke-linecap="round"/>
+  <g font-family="Arial, Helvetica, sans-serif">
+    <text x="177" y="112" fill="#d0b591" font-size="24">Research in progress</text>
+    <text x="110" y="269" fill="#f0f7f5" font-size="68" font-weight="600" letter-spacing="2">DISCERN</text>
+    <g fill="#b9d1d3" font-size="36">
+      <text x="110" y="345">Discrete Choice with</text>
+      <text x="110" y="395">Embedded Representation Networks</text>
+    </g>
+    <g fill="#66d6bd" font-size="30">
+      <text x="110" y="518">Route-choice calibration</text>
+      <text x="110" y="562">using observed OD flows</text>
+    </g>
+  </g>
+  <path d="M110 640h650" stroke="#b9d1d3" stroke-opacity=".18"/>
+  <g transform="translate(870 110)">
+
+  <defs>
+    <radialGradient id="choice-glow">
+      <stop stop-color="#66d6bd" stop-opacity=".11"/>
+      <stop offset="1" stop-color="#66d6bd" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="forward-line" x1="280" y1="168" x2="280" y2="475" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#66d6bd"/>
+      <stop offset="1" stop-color="#a7e4d5"/>
+    </linearGradient>
+    <marker id="forward-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="m2 1 6 4-6 4" stroke="#66d6bd" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="input-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="m2 1 6 4-6 4" stroke="#a8bec1" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="feedback-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="m2 1 6 4-6 4" stroke="#e6c394" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <g id="od-grid" stroke="#a8bec1" stroke-opacity=".65" stroke-width="1.6">
+      <rect x="-25" y="-19" width="50" height="38" rx="3"/>
+      <path d="M-8-19v38M9-19v38M-25-6h50M-25 7h50"/>
+    </g>
+  </defs>
+
+
+  <ellipse cx="280" cy="102" rx="175" ry="115" fill="url(#choice-glow)"/>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <path d="M187 78c37 0 37-33 74-33h37c37 0 37 33 74 33" stroke="#66d6bd" stroke-opacity=".12" stroke-width="13"/>
+    <path d="M187 78c37 0 37-33 74-33h37c37 0 37 33 74 33" stroke="#66d6bd" stroke-width="2.8"/>
+    <path d="M187 78h185" stroke="#66d6bd" stroke-opacity=".35" stroke-width="1.8"/>
+    <path d="M187 78c37 0 37 32 74 32h37c37 0 37-32 74-32" stroke="#e6c394" stroke-opacity=".75" stroke-width="2"/>
+  </g>
+  <g fill="#0c1820" stroke="#66d6bd" stroke-width="2">
+    <circle cx="261" cy="45" r="4.5"/><circle cx="298" cy="45" r="4.5"/>
+    <circle cx="246" cy="78" r="3.5"/><circle cx="314" cy="78" r="3.5"/>
+  </g>
+  <g fill="#0c1820" stroke="#e6c394" stroke-width="2">
+    <circle cx="261" cy="110" r="4"/><circle cx="298" cy="110" r="4"/>
+  </g>
+  <g fill="#0c1820" stroke="#eaf5f1" stroke-width="2.6">
+    <circle cx="187" cy="78" r="7"/><circle cx="372" cy="78" r="7"/>
+  </g>
+  <g stroke="url(#forward-line)" stroke-width="2.1" stroke-linecap="round" marker-end="url(#forward-arrow)">
+    <path d="M280 173v34"/>
+    <path d="M280 279v38"/>
+    <path d="M280 408v61"/>
+  </g>
+  <path d="M174 286h212" stroke="#66d6bd" stroke-opacity=".15"/>
+  <rect x="157" y="329" width="246" height="78" rx="19" fill="#11252c" stroke="#66d6bd" stroke-opacity=".33"/>
+  <rect x="157" y="481" width="246" height="79" rx="39.5" fill="#e6c394" fill-opacity=".07" stroke="#e6c394" stroke-opacity=".6"/>
+  <use href="#od-grid" x="529" y="300"/>
+  <use href="#od-grid" x="529" y="465"/>
+  <path d="M454 368h-40" stroke="#a8bec1" stroke-width="1.8" stroke-linecap="round" marker-end="url(#input-arrow)"/>
+  <path d="M454 521h-40" stroke="#a8bec1" stroke-width="1.8" stroke-linecap="round" marker-end="url(#input-arrow)"/>
+  <path d="M157 521h-39q-28 0-28-28V173q0-27 27-27h41" stroke="#e6c394" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#feedback-arrow)"/>
+  <path d="M407 145h39" stroke="#e6c394" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="3 6" marker-end="url(#feedback-arrow)"/>
+  <path d="M464 117v55" stroke="#e6c394" stroke-opacity=".45" stroke-width="2" stroke-linecap="round"/>
+
+  <g font-family="Arial, Helvetica, sans-serif" text-anchor="middle">
+    <g fill="#eaf5f1" font-weight="500">
+      <text x="280" y="151" font-size="29">Choice model</text>
+      <text x="280" y="265" font-size="28">representation</text>
+      <text x="280" y="387" font-size="29">OD predictor</text>
+    </g>
+    <g fill="#9db8bd" font-size="24">
+      <text x="280" y="235">Auxiliary</text>
+      <text x="280" y="356">Auxiliary</text>
+    </g>
+    <text x="309" y="449" text-anchor="start" fill="#a8c7c8" font-size="24">Predicted OD</text>
+    <g fill="#e6c394">
+      <text x="280" y="515" font-size="27">Prediction</text>
+      <text x="280" y="545" font-size="27">error</text>
+      <text x="57" y="335" transform="rotate(-90 57 335)" font-size="24" letter-spacing=".4">Backpropagate</text>
+      <text x="536" y="78" font-size="24">After</text>
+      <text x="536" y="103" font-size="24">calibration</text>
+      <text x="536" y="138" font-size="27">Retained</text>
+      <text x="536" y="170" font-size="29">DCM</text>
+    </g>
+    <g fill="#c4d7d9" font-size="24">
+      <text x="529" y="348">Historical</text>
+      <text x="529" y="377">OD</text>
+      <text x="529" y="512">Observed</text>
+      <text x="529" y="541">target OD</text>
+    </g>
+  </g>
+  </g>
+</svg>

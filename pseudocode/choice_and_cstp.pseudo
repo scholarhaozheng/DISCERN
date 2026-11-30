@@ -1,0 +1,69 @@
+MODULE Choice model and section-traversal probabilities
+
+PURPOSE
+    Map path attributes to choice probabilities and an OD-level CSTP matrix.
+
+INPUTS FOR ONE TIME SLICE
+    D OD pairs, R padded candidate paths per OD, S directed network sections.
+    X[d, c, r, k]: attribute k of path r in choice context c for OD d.
+    available[d, c, r]: whether that path can be chosen in that context.
+    incidence[d, r, s]: 1 if path r traverses section s, otherwise 0.
+    context_weight[d, c]: supplied nonnegative shares, summing to 1 for each d.
+    Z[d, c]: observed characteristics required by the hybrid specification.
+    choice_state: specification, coefficients and optional TasteNet weights.
+    preprocessing: fixed attribute units, ordering and training-fitted transforms.
+
+OUTPUTS
+    P[d, r]: context-weighted path probabilities, summing to 1 for each d.
+    CSTP[d, s]: OD-specific probability of traversing section s.
+
+CONVENTIONS
+    The standard MNL can use one context per OD with weight 1.
+    A hybrid model uses supplied contexts and their OD-specific weights.
+    Construct contexts and weights from the available data before calibration.
+    Use the same path index and section index throughout all modules.
+
+PROCEDURE PATH_PROBABILITIES(X_row, Z_row, available_row, choice_state)
+    feasible <- indices where available_row is true
+    REQUIRE feasible is nonempty; otherwise report an invalid choice situation
+    x <- APPLY_FIXED_PREPROCESSING(X_row, choice_state.preprocessing)
+
+    IF choice_state.specification is STANDARD_MNL
+        utility[r] <- SUM_k(choice_state.beta[k] * x[r, k])
+    ELSE IF choice_state.specification is HYBRID_TASTENET_MNL
+        z <- APPLY_FIXED_CONTEXT_PREPROCESSING(Z_row, choice_state.preprocessing)
+        taste <- TASTENET(z; choice_state.taste_weights)
+        utility[r] <- DOT(taste, x[r, dynamic_attributes])
+                      + PARAMETRIC_UTILITY(x[r, static_attributes], z;
+                                           choice_state.beta)
+    END IF
+    REQUIRE every feasible utility is finite
+
+    shift <- MAX(utility[r] for r in feasible)
+    mass[r] <- EXP(utility[r] - shift) for r in feasible
+    probability[r] <- 0 for all paths
+    probability[r] <- mass[r] / SUM_j_in_feasible(mass[j]) for r in feasible
+    RETURN probability
+END PROCEDURE
+
+PROCEDURE CHOICE_AND_CSTP(choice_inputs, choice_state)
+    REQUIRE context weights are finite, nonnegative and normalized for each OD
+    REQUIRE incidence contains only 0 and 1
+    FOR each OD d
+        P[d, :] <- 0
+        FOR each context c with context_weight[d, c] > 0
+            p <- PATH_PROBABILITIES(X[d, c], Z[d, c], available[d, c], choice_state)
+            P[d, :] <- P[d, :] + context_weight[d, c] * p
+        END FOR
+        FOR each section s
+            CSTP[d, s] <- SUM_r(P[d, r] * incidence[d, r, s])
+        END FOR
+    END FOR
+    RETURN P, CSTP
+END PROCEDURE
+
+PROPERTIES
+    Each CSTP entry lies in [0, 1]. Its row sum may exceed 1 because a path
+    traverses several sections. CSTP represents probabilities, not passenger flows.
+    All utility, probability, aggregation and representation operations preserve
+    the gradient connection to the trainable choice parameters.

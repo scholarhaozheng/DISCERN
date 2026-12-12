@@ -2,4 +2,9 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://scholarhaozheng.github.io/DISCERN/</loc></url>
   <url><loc>https://scholarhaozheng.github.io/DISCERN/poster.html</loc></url>
+  <url><loc>https://scholarhaozheng.github.io/DISCERN/pseudocode.html</loc></url>
+  <url><loc>https://scholarhaozheng.github.io/DISCERN/choice-and-cstp.html</loc></url>
+  <url><loc>https://scholarhaozheng.github.io/DISCERN/calibration.html</loc></url>
+  <url><loc>https://scholarhaozheng.github.io/DISCERN/iterative-calibration.html</loc></url>
+  <url><loc>https://scholarhaozheng.github.io/DISCERN/method.html</loc></url>
 </urlset>

@@ -1,0 +1,85 @@
+MODULE Iterative calibration and retained choice model
+
+PURPOSE
+    Repeat calibration from the preceding choice state, select on validation,
+    evaluate the selected full system, and retain the standalone DCM.
+
+INPUTS
+    Disjoint chronological training, validation and test target periods.
+    initial_choice and the settings required by CALIBRATE_ONE_CYCLE.
+    max_cycles >= 1; positive absolute, ratio and denominator tolerances.
+    Nonempty declared coefficient-ratio pairs (numerator j, denominator i).
+    Fixed raw training-derived reference contexts for hybrid coefficient diagnostics.
+
+OUTPUTS
+    retained_DCM; selected cycle; final OD metrics; stopping status.
+
+PROCEDURE STABILITY_VECTOR(choice, reference_contexts)
+    IF choice.specification is STANDARD_MNL
+        RETURN choice.beta in the declared attribute order
+    ELSE
+        z_reference <- APPLY_FIXED_CONTEXT_PREPROCESSING(reference_contexts,
+                                                        choice.preprocessing)
+        RETURN CONCATENATE(choice.beta,
+                           TASTENET(z_reference; choice.taste_weights))
+        # Fixed contexts compare generated tastes across cycles in consistent units.
+    END IF
+END PROCEDURE
+
+PROCEDURE STABLE(previous, current, ratio_pairs, tolerances)
+    REQUIRE previous and current are finite vectors with the same declared ordering
+    IF NORM(current - previous) >= tolerances.absolute
+        RETURN false
+    END IF
+    FOR each (j, i) in ratio_pairs
+        IF ABS(current[i]) <= tolerances.denominator
+           OR ABS(previous[i]) <= tolerances.denominator
+            RETURN false  # The specified trade-off is undefined near zero.
+        END IF
+        change <- ABS(current[j] / current[i] - previous[j] / previous[i])
+        IF change >= tolerances.ratio
+            RETURN false
+        END IF
+    END FOR
+    RETURN true
+END PROCEDURE
+
+PROCEDURE ITERATIVE_CALIBRATION(train, validation, test, initial_choice, settings)
+    previous_choice <- COPY(initial_choice)
+    previous_choice.preprocessing <- COPY(settings.preprocessing)
+    best_system <- empty
+    best_score <- positive infinity
+    stopping_status <- cycle_limit
+
+    FOR cycle from 1 to settings.max_cycles
+        system, score <- CALIBRATE_ONE_CYCLE(train, validation,
+                                            previous_choice, settings.for_cycle(cycle))
+        IF score < best_score
+            best_system <- COPY(system)
+            best_score <- score
+            selected_cycle <- cycle
+        END IF
+        before <- STABILITY_VECTOR(previous_choice, settings.reference_contexts)
+        after <- STABILITY_VECTOR(system.choice, settings.reference_contexts)
+        stable <- STABLE(before, after, settings.ratio_pairs, settings.tolerances)
+        previous_choice <- COPY(system.choice)
+        IF stable
+            stopping_status <- parameter_and_ratio_stability
+            BREAK
+        END IF
+    END FOR
+
+    final_OD_metrics <- EVALUATE_ONCE(best_system, test)
+    retained_DCM <- COPY(best_system.choice, best_system.preprocessing,
+                         settings.attribute_names_and_units,
+                         settings.utility_specification,
+                         settings.choice_set_and_context_rules)
+    RETURN retained_DCM, selected_cycle, final_OD_metrics, stopping_status
+END PROCEDURE
+
+RETAINED MODEL
+    Standard MNL keeps its coefficients, utility definition and input conventions.
+    Hybrid TasteNet-MNL also keeps TasteNet architecture and weights, context
+    features and their transforms. Its learned taste function remains part of the DCM.
+    The autoencoder and OD forecaster are outside the retained choice model.
+    Apply PATH_PROBABILITIES to the retained model for new supported choice contexts.

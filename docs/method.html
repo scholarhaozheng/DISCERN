@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c1820">
+  <meta name="description" content="Choice specifications, section-traversal probabilities, data requirements and the calibration protocol.">
+  <title>Method and data conventions — DISCERN</title>
+  <link rel="canonical" href="https://scholarhaozheng.github.io/DISCERN/method.html">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="reader.css">
+  <script src="reader.js" defer></script>
+</head>
+<body class="reader-body">
+<a class="skip-link" href="#document">Skip to content</a>
+<header class="reader-header">
+  <div class="reader-shell reader-header-inner">
+    <a class="brand" href="index.html" aria-label="DISCERN project homepage"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M9 7v26h9c19 0 19-26 0-26H9Z"/><path d="M9 20h23"/><circle cx="9" cy="20" r="3"/><circle cx="31" cy="20" r="3"/></svg><span>DISCERN</span></a>
+    <a class="reader-home" href="index.html#resources">Project homepage <span aria-hidden="true">↗</span></a>
+  </div>
+</header>
+<main class="reader-shell" id="top">
+  <div class="reader-hero">
+    <p class="eyebrow">Research in progress · Methodology</p>
+    <h1>Method and data conventions</h1>
+    <p class="reader-lead">Choice specifications, section-traversal probabilities, data requirements and the calibration protocol.</p>
+  </div>
+  <div class="reader-grid">
+    <aside class="reader-sidebar" aria-label="Documentation navigation">
+      <details class="reader-navigation" open>
+        <summary>Reading guide &amp; modules</summary>
+        <nav aria-label="Reading route"><a href="pseudocode.html">Reading guide</a><a href="choice-and-cstp.html">01 · Choice and CSTP</a><a href="calibration.html">02 · Calibration cycle</a><a href="iterative-calibration.html">03 · Iterative calibration</a><a href="method.html" aria-current="page">Method and data</a></nav>
+      </details>
+      <details class="reader-contents" open>
+        <summary>On this page</summary>
+        <nav aria-label="On this page"><a href="#choice-model-and-auxiliary-learner">Choice model and auxiliary learner</a><a href="#choice-driven-section-traversal-probability">Choice-driven Section Traversal Probability</a><a href="#data-and-configuration">Data and configuration</a><a href="#calibration-cycles">Calibration cycles</a><a href="#demand-realization-motivation">Demand-realization motivation</a><a href="#proposed-behavioral-evaluation">Proposed behavioral evaluation</a></nav>
+      </details>
+    </aside>
+    <article class="reader-article" id="document">
+      <p><a href="index.html">Repository overview</a> · <a href="pseudocode.html">Pseudocode guide</a> · <a href="discern-poster.pdf">Poster</a></p>
+<h2 id="choice-model-and-auxiliary-learner">Choice model and auxiliary learner</h2>
+<p>The choice model is the object of calibration. Its differentiable path probabilities pass through a network projection and representation encoder to an auxiliary OD predictor. The OD prediction loss supplies gradients for both the choice model and the auxiliary learner.</p>
+<p align="center"><img src="assets/choice-architecture.png" alt="Choice model, auxiliary spatiotemporal learner, macro loss and retained calibrated choice model" width="700"></p>
+
+<p>The architecture supports a standard multinomial Logit module and a hybrid TasteNet–MNL module. In standard MNL, a coefficient vector is shared across observations and estimated during calibration. In the hybrid formulation, a parameter-generating network models selected taste variation while other utility terms use shared parameters:</p>
+<div class="equation" tabindex="0" role="region" aria-label="Method equation"><math display="block"><mrow><msub><mi>V</mi><mi>in</mi></msub><mo>=</mo><msubsup><mi>β</mi><mi>n</mi><mtext>TN</mtext></msubsup><mo>⋅</mo><msubsup><mi>x</mi><mi>in</mi><mtext>TN</mtext></msubsup><mo>+</mo><mi>f</mi><mo>(</mo><msubsup><mi>x</mi><mi>in</mi><mtext>MNL</mtext></msubsup><mo>,</mo><msubsup><mi>z</mi><mi>n</mi><mtext>MNL</mtext></msubsup><mo>;</mo><msup><mi>β</mi><mtext>MNL</mtext></msup><mo>)</mo><mo>,</mo></mrow></math><math display="block"><mrow><msubsup><mi>β</mi><mi>n</mi><mtext>TN</mtext></msubsup><mo>=</mo><mi>g</mi><mo>(</mo><msub><mi>z</mi><mi>n</mi></msub><mo>;</mo><mi>w</mi><mo>)</mo><mo>.</mo></mrow></math></div>
+
+<p>The attributes and context variables follow the chosen utility specification. Individual characteristics require observations at that level; aggregate OD records supply the macro-calibration targets.</p>
+<h2 id="choice-driven-section-traversal-probability">Choice-driven Section Traversal Probability</h2>
+<p>For an OD pair and section, CSTP sums the probabilities of candidate paths containing that section. The indicator matrix specifies the physical path–section relationship. Probability normalization operates over the feasible paths of each OD pair.</p>
+<div class="equation" tabindex="0" role="region" aria-label="Method equation"><math display="block"><mrow><msub><mtext>CSTP</mtext><mrow><mi>od</mi><mo>,</mo><mi>s</mi></mrow></msub><mo>=</mo><munder><mo>∑</mo><mrow><mi>r</mi><mo>∈</mo><msub><mi>C</mi><mi>od</mi></msub></mrow></munder><msub><mi>P</mi><mrow><mi>r</mi><mo>|</mo><mi>od</mi></mrow></msub><msub><mi>δ</mi><mi>rs</mi></msub><mo>.</mo></mrow></math></div>
+
+<p>An entry lies between zero and one for binary incidence. A row may sum to more than one because a trip traverses multiple sections. Given OD volumes <var>q<sub>od</sub></var> for a matching interval, the corresponding expected section volume is</p>
+<div class="equation" tabindex="0" role="region" aria-label="Method equation"><math display="block"><mrow><msub><mover><mi>f</mi><mo>^</mo></mover><mi>s</mi></msub><mo>=</mo><munder><mo>∑</mo><mi>od</mi></munder><msub><mi>q</mi><mi>od</mi></msub><mo>⋅</mo><msub><mtext>CSTP</mtext><mrow><mi>od</mi><mo>,</mo><mi>s</mi></mrow></msub><mo>.</mo></mrow></math></div>
+
+<p>The representation encoder compresses CSTP. It is initialized through an autoencoder reconstruction task and then fine-tuned jointly with the choice module and the OD predictor using the macro-prediction objective. The spatiotemporal learner is a GAT–GRU.</p>
+<h2 id="data-and-configuration">Data and configuration</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable reference table"><table>
+<thead>
+<tr>
+<th scope="col">Input</th>
+<th scope="col">Required structure</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Historical OD flows</td>
+<td>Time-indexed matrices with consistent station and OD ordering</td>
+</tr>
+<tr>
+<td>OD prediction targets</td>
+<td>Future intervals aligned with each historical input window</td>
+</tr>
+<tr>
+<td>Candidate paths</td>
+<td>Feasible path sets for each modeled OD pair, with stable identifiers</td>
+</tr>
+<tr>
+<td>Path attributes</td>
+<td>Values, units and transformations for the chosen utility specification</td>
+</tr>
+<tr>
+<td>Path–section incidence</td>
+<td>Binary indicators using the same path and section ordering</td>
+</tr>
+<tr>
+<td>Station graph</td>
+<td>Connectivity used by the spatiotemporal learner</td>
+</tr>
+<tr>
+<td>Choice context</td>
+<td>Observed context variables required by a selected hybrid utility model</td>
+</tr>
+</tbody></table></div>
+<p>Fit preprocessing on the training partition and apply the resulting transformations to validation and test data. Candidate-path attributes and predictor inputs must be available at the prediction origin. Keep target intervals within their assigned partition.</p>
+<p>The chronological data split is:</p>
+<div class="table-scroll" tabindex="0" role="region" aria-label="Scrollable reference table"><table>
+<thead>
+<tr>
+<th scope="col">Partition</th>
+<th scope="col">Dates in 2023</th>
+<th scope="col">Role in the pseudocode</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Training</td>
+<td>March 1–April 30</td>
+<td>Preprocessing, representation pretraining and gradient updates</td>
+</tr>
+<tr>
+<td>Validation</td>
+<td>May 1–10</td>
+<td>Checkpoint selection, stopping and calibration-cycle selection</td>
+</tr>
+<tr>
+<td>Test</td>
+<td>May 11–20</td>
+<td>Final macro-prediction evaluation</td>
+</tr>
+</tbody></table></div>
+<p>The utility specification, initial coefficients, history and prediction lengths, encoder dimensions, optimizer settings, maximum cycles and stability tolerances are configuration inputs. Their values should accompany a concrete experiment.</p>
+<h2 id="calibration-cycles">Calibration cycles</h2>
+<p>Each cycle initializes the choice module from the preceding cycle&#39;s selected parameters. Training selects the checkpoint with the best configured validation score. The outer loop checks absolute parameter changes and selected coefficient ratios; comparisons near a zero denominator require the configured guard.</p>
+<p>The pseudocode uses validation performance for both checkpoints and cycles. The test partition is used after those choices are fixed. This rule is specified explicitly in the <a href="iterative-calibration.html">iterative algorithm</a>.</p>
+<p>The output contains the selected choice specification and parameters. Standard MNL retains its shared coefficients. Hybrid TasteNet–MNL also retains the learned parameter function and its required context preprocessing. The auxiliary prediction system is used for the final macro evaluation and is separate from the exported choice model.</p>
+<h2 id="demand-realization-motivation">Demand-realization motivation</h2>
+<p align="center"><img src="assets/demand-realization.png" alt="Conceptual relationship between potential demand, route choices, network conditions and realized OD demand" width="760"></p>
+
+<p>Potential demand, travel preferences and network conditions interact in the conceptual demand-realization process. DISCERN studies whether an explicit choice representation can connect that behavioral structure to observed OD dynamics through a prediction objective.</p>
+<h2 id="proposed-behavioral-evaluation">Proposed behavioral evaluation</h2>
+<p>The poster presents two extensions for evaluating the retained DCM:</p>
+<ol>
+<li><strong>Attribute responses.</strong> Hold the OD pair, choice set and other inputs fixed; vary an attribute included in the utility specification and inspect the resulting probabilities and trade-offs.</li>
+<li><strong>Independent behavioral evidence.</strong> Compare retained-model probabilities with held-out route-choice observations. Independently observed section counts support a separate, indirect check after weighting path probabilities by OD volumes.</li>
+</ol>
+<p>The macro metrics assess OD prediction. Independent choice evidence addresses how the retained model describes route-choice behavior.</p>
+
+      <a class="reader-next" href="pseudocode.html"><span>Continue reading</span><strong>Reading guide <span aria-hidden="true">→</span></strong></a>
+    </article>
+  </div>
+</main>
+<footer class="reader-footer reader-shell"><span>DISCERN · Discrete Choice with Embedded Representation Networks</span><nav aria-label="Related resources"><a href="index.html">Project homepage</a><a href="poster.html">Research poster</a><a href="https://github.com/scholarhaozheng/DISCERN">GitHub repository</a></nav></footer>
+</body>
+</html>

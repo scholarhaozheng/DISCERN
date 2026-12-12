@@ -1,0 +1,85 @@
+MODULE One end-to-end calibration cycle
+
+PURPOSE
+    Use OD prediction error to calibrate the choice model and its auxiliary network.
+
+INPUTS
+    Training and validation samples in chronological order.
+    historical_OD[B, H, D], target_OD[B, F, D], aligned choice inputs and topology.
+    target_mask[B, F, D]: valid target entries for loss and metric calculation.
+    B: batch size; H: history length; F: prediction horizon; D: retained OD entries.
+    choice_slices[B, T]: one choice-input record per sample and feature time slice.
+    T and its alignment with the forecast inputs are fixed by the architecture.
+    initial_choice: all coefficients and optional TasteNet weights.
+    settings: architecture, macro loss, reconstruction loss, optimizer,
+              epoch limits, lower-is-better validation metric, early stopping and seed.
+    settings.preprocessing: training-fitted transforms fixed for later splits.
+
+OUTPUTS
+    selected_system: matching choice, encoder and forecaster states from one epoch.
+    validation_score: the predeclared selection metric at that epoch.
+
+PROCEDURE CALIBRATE_ONE_CYCLE(train, validation, initial_choice, settings)
+    preprocessing <- COPY(settings.preprocessing)
+    choice <- COPY(initial_choice)
+    choice.preprocessing <- COPY(preprocessing)
+    encoder, decoder <- INITIALIZE_AUTOENCODER(settings)
+    forecaster <- INITIALIZE_GAT_GRU(settings)
+
+    FREEZE(choice)
+    FOR each reconstruction epoch in the configured pretraining schedule
+        FOR each training batch
+            cstp <- CSTP_BATCH(batch.choice_slices, choice)
+            embedding <- ENCODE(cstp; encoder)
+            reconstructed <- DECODE(embedding; decoder)
+            loss <- RECONSTRUCTION_LOSS(reconstructed, cstp)
+            UPDATE(encoder, decoder) using gradients of loss
+        END FOR
+    END FOR
+
+    UNFREEZE(choice)
+    best_score <- positive infinity
+    selected_system <- empty
+    FOR each joint-training epoch up to the configured limit
+        FOR each training batch
+            IF batch.target_mask has no valid entries
+                CONTINUE
+            END IF
+            cstp <- CSTP_BATCH(batch.choice_slices, choice)
+            embedding <- ENCODE(cstp; encoder)
+            predicted_OD <- FORECAST(batch.historical_OD, embedding,
+                                     batch.topology; forecaster)
+            loss <- MACRO_LOSS(predicted_OD, batch.target_OD, batch.target_mask)
+            UPDATE(choice, encoder, forecaster) using gradients of loss
+        END FOR
+
+        score <- VALIDATION_SCORE(choice, encoder, forecaster, validation)
+        REQUIRE score is finite
+        IF score < best_score
+            selected_system <- COPY(choice, encoder, forecaster, preprocessing)
+            best_score <- score
+        END IF
+        IF the configured validation early-stopping rule is met
+            BREAK
+        END IF
+    END FOR
+    REQUIRE selected_system exists
+    RETURN selected_system, best_score
+END PROCEDURE
+
+PROCEDURE CSTP_BATCH(choice_slices, choice)
+    FOR each sample b and aligned feature time t
+        _, cstp[b, t, :, :] <- CHOICE_AND_CSTP(choice_slices[b, t], choice)
+    END FOR
+    RETURN cstp  # Shape [B, T, D, S]; retain the sample and time alignment.
+END PROCEDURE
+
+EVALUATION CONTRACT
+    Compute validation forecasts in inference mode with fixed preprocessing.
+    Use only information available at each forecast origin as model inputs.
+    Validation targets enter the metric; training targets enter the training loss.
+    Aggregate the declared metric over the full split using its valid-entry mask.
+    For WMAPE, use the total absolute error divided by total observed flow;
+    report it as undefined when the observed-flow denominator is zero.
+    Retain the encoder for joint training; the reconstruction decoder is auxiliary
+    to pretraining. The joint objective here is the macroscopic prediction loss.

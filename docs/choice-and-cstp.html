@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c1820">
+  <meta name="description" content="Path utilities, masked Logit probabilities and the projection from route choices to section-traversal probabilities.">
+  <title>Choice and CSTP — DISCERN</title>
+  <link rel="canonical" href="https://scholarhaozheng.github.io/DISCERN/choice-and-cstp.html">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="reader.css">
+  <script src="reader.js" defer></script>
+</head>
+<body class="reader-body">
+<a class="skip-link" href="#document">Skip to content</a>
+<header class="reader-header">
+  <div class="reader-shell reader-header-inner">
+    <a class="brand" href="index.html" aria-label="DISCERN project homepage"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M9 7v26h9c19 0 19-26 0-26H9Z"/><path d="M9 20h23"/><circle cx="9" cy="20" r="3"/><circle cx="31" cy="20" r="3"/></svg><span>DISCERN</span></a>
+    <a class="reader-home" href="index.html#resources">Project homepage <span aria-hidden="true">↗</span></a>
+  </div>
+</header>
+<main class="reader-shell" id="top">
+  <div class="reader-hero">
+    <p class="eyebrow">Research in progress · Algorithm pseudocode</p>
+    <h1>Choice and CSTP</h1>
+    <p class="reader-lead">Path utilities, masked Logit probabilities and the projection from route choices to section-traversal probabilities.</p>
+  </div>
+  <div class="reader-grid">
+    <aside class="reader-sidebar" aria-label="Documentation navigation">
+      <details class="reader-navigation" open>
+        <summary>Reading guide &amp; modules</summary>
+        <nav aria-label="Reading route"><a href="pseudocode.html">Reading guide</a><a href="choice-and-cstp.html" aria-current="page">01 · Choice and CSTP</a><a href="calibration.html">02 · Calibration cycle</a><a href="iterative-calibration.html">03 · Iterative calibration</a><a href="method.html">Method and data</a></nav>
+      </details>
+      <details class="reader-contents" open>
+        <summary>On this page</summary>
+        <nav aria-label="On this page"><a href="#algorithm">Full algorithm</a><a href="#path-probabilities">Path probabilities</a><a href="#choice-and-cstp">Choice and cstp</a></nav>
+      </details>
+    </aside>
+    <article class="reader-article reader-algorithm" id="document">
+      <div class="algorithm-heading"><h2 id="algorithm">Full algorithm</h2><a class="inline-link" href="pseudocode/choice_and_cstp.pseudo" download="choice_and_cstp.pseudo">Download .pseudo</a></div>
+      <p class="algorithm-caption" id="code-hint">Structured pseudocode · Scroll horizontally to read long lines.</p>
+      <div class="code-actions"><button type="button" class="copy-code" hidden>Copy pseudocode</button><span class="copy-status" role="status" aria-live="polite"></span></div>
+      <pre class="algorithm-code" tabindex="0" aria-label="Choice and CSTP pseudocode" aria-describedby="code-hint"><code><b>MODULE</b> Choice model and section-traversal probabilities
+
+<b>PURPOSE</b>
+    Map path attributes to choice probabilities and an OD-level CSTP matrix.
+
+<b>INPUTS FOR ONE TIME SLICE</b>
+    D OD pairs, R padded candidate paths per OD, S directed network sections.
+    X[d, c, r, k]: attribute k of path r in choice context c for OD d.
+    available[d, c, r]: whether that path can be chosen in that context.
+    incidence[d, r, s]: 1 if path r traverses section s, otherwise 0.
+    context_weight[d, c]: supplied nonnegative shares, summing to 1 for each d.
+    Z[d, c]: observed characteristics required by the hybrid specification.
+    choice_state: specification, coefficients and optional TasteNet weights.
+    preprocessing: fixed attribute units, ordering and training-fitted transforms.
+
+<b>OUTPUTS</b>
+    P[d, r]: context-weighted path probabilities, summing to 1 for each d.
+    CSTP[d, s]: OD-specific probability of traversing section s.
+
+<b>CONVENTIONS</b>
+    The standard MNL can use one context per OD with weight 1.
+    A hybrid model uses supplied contexts and their OD-specific weights.
+    Construct contexts and weights from the available data before calibration.
+    Use the same path index and section index throughout all modules.
+
+<span id="path-probabilities" class="procedure-line">PROCEDURE PATH_PROBABILITIES(X_row, Z_row, available_row, choice_state)
+</span>    feasible &lt;- indices where available_row is true
+    <b>REQUIRE</b> feasible is nonempty; otherwise report an invalid choice situation
+    x &lt;- APPLY_FIXED_PREPROCESSING(X_row, choice_state.preprocessing)
+
+    <b>IF</b> choice_state.specification is STANDARD_MNL
+        utility[r] &lt;- SUM_k(choice_state.beta[k] * x[r, k])
+    <b>ELSE IF</b> choice_state.specification is HYBRID_TASTENET_MNL
+        z &lt;- APPLY_FIXED_CONTEXT_PREPROCESSING(Z_row, choice_state.preprocessing)
+        taste &lt;- TASTENET(z; choice_state.taste_weights)
+        utility[r] &lt;- DOT(taste, x[r, dynamic_attributes])
+                      + PARAMETRIC_UTILITY(x[r, static_attributes], z;
+                                           choice_state.beta)
+    <b>END IF</b>
+    <b>REQUIRE</b> every feasible utility is finite
+
+    shift &lt;- MAX(utility[r] for r in feasible)
+    mass[r] &lt;- EXP(utility[r] - shift) for r in feasible
+    probability[r] &lt;- 0 for all paths
+    probability[r] &lt;- mass[r] / SUM_j_in_feasible(mass[j]) for r in feasible
+    <b>RETURN</b> probability
+<b>END PROCEDURE</b>
+
+<span id="choice-and-cstp" class="procedure-line">PROCEDURE CHOICE_AND_CSTP(choice_inputs, choice_state)
+</span>    <b>REQUIRE</b> context weights are finite, nonnegative and normalized for each OD
+    <b>REQUIRE</b> incidence contains only 0 and 1
+    <b>FOR</b> each OD d
+        P[d, :] &lt;- 0
+        <b>FOR</b> each context c with context_weight[d, c] &gt; 0
+            p &lt;- PATH_PROBABILITIES(X[d, c], Z[d, c], available[d, c], choice_state)
+            P[d, :] &lt;- P[d, :] + context_weight[d, c] * p
+        <b>END FOR</b>
+        <b>FOR</b> each section s
+            CSTP[d, s] &lt;- SUM_r(P[d, r] * incidence[d, r, s])
+        <b>END FOR</b>
+    <b>END FOR</b>
+    <b>RETURN</b> P, CSTP
+<b>END PROCEDURE</b>
+
+<b>PROPERTIES</b>
+    Each CSTP entry lies in [0, 1]. Its row sum may exceed 1 because a path
+    traverses several sections. CSTP represents probabilities, not passenger flows.
+    All utility, probability, aggregation and representation operations preserve
+    the gradient connection to the trainable choice parameters.
+</code></pre>
+      <a class="reader-next" href="calibration.html"><span>Continue reading</span><strong>02 · Calibration cycle <span aria-hidden="true">→</span></strong></a>
+    </article>
+  </div>
+</main>
+<footer class="reader-footer reader-shell"><span>DISCERN · Discrete Choice with Embedded Representation Networks</span><nav aria-label="Related resources"><a href="index.html">Project homepage</a><a href="poster.html">Research poster</a><a href="https://github.com/scholarhaozheng/DISCERN">GitHub repository</a></nav></footer>
+</body>
+</html>

@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c1820">
+  <meta name="description" content="Reconstruction pretraining, joint optimization and validation-based checkpoint selection within one calibration cycle.">
+  <title>Calibration cycle — DISCERN</title>
+  <link rel="canonical" href="https://scholarhaozheng.github.io/DISCERN/calibration.html">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="reader.css">
+  <script src="reader.js" defer></script>
+</head>
+<body class="reader-body">
+<a class="skip-link" href="#document">Skip to content</a>
+<header class="reader-header">
+  <div class="reader-shell reader-header-inner">
+    <a class="brand" href="index.html" aria-label="DISCERN project homepage"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M9 7v26h9c19 0 19-26 0-26H9Z"/><path d="M9 20h23"/><circle cx="9" cy="20" r="3"/><circle cx="31" cy="20" r="3"/></svg><span>DISCERN</span></a>
+    <a class="reader-home" href="index.html#resources">Project homepage <span aria-hidden="true">↗</span></a>
+  </div>
+</header>
+<main class="reader-shell" id="top">
+  <div class="reader-hero">
+    <p class="eyebrow">Research in progress · Algorithm pseudocode</p>
+    <h1>Calibration cycle</h1>
+    <p class="reader-lead">Reconstruction pretraining, joint optimization and validation-based checkpoint selection within one calibration cycle.</p>
+  </div>
+  <div class="reader-grid">
+    <aside class="reader-sidebar" aria-label="Documentation navigation">
+      <details class="reader-navigation" open>
+        <summary>Reading guide &amp; modules</summary>
+        <nav aria-label="Reading route"><a href="pseudocode.html">Reading guide</a><a href="choice-and-cstp.html">01 · Choice and CSTP</a><a href="calibration.html" aria-current="page">02 · Calibration cycle</a><a href="iterative-calibration.html">03 · Iterative calibration</a><a href="method.html">Method and data</a></nav>
+      </details>
+      <details class="reader-contents" open>
+        <summary>On this page</summary>
+        <nav aria-label="On this page"><a href="#algorithm">Full algorithm</a><a href="#calibrate-one-cycle">Calibrate one cycle</a><a href="#cstp-batch">Cstp batch</a></nav>
+      </details>
+    </aside>
+    <article class="reader-article reader-algorithm" id="document">
+      <div class="algorithm-heading"><h2 id="algorithm">Full algorithm</h2><a class="inline-link" href="pseudocode/calibrate.pseudo" download="calibrate.pseudo">Download .pseudo</a></div>
+      <p class="algorithm-caption" id="code-hint">Structured pseudocode · Scroll horizontally to read long lines.</p>
+      <div class="code-actions"><button type="button" class="copy-code" hidden>Copy pseudocode</button><span class="copy-status" role="status" aria-live="polite"></span></div>
+      <pre class="algorithm-code" tabindex="0" aria-label="Calibration cycle pseudocode" aria-describedby="code-hint"><code><b>MODULE</b> One end-to-end calibration cycle
+
+<b>PURPOSE</b>
+    Use OD prediction error to calibrate the choice model and its auxiliary network.
+
+<b>INPUTS</b>
+    Training and validation samples in chronological order.
+    historical_OD[B, H, D], target_OD[B, F, D], aligned choice inputs and topology.
+    target_mask[B, F, D]: valid target entries for loss and metric calculation.
+    B: batch size; H: history length; F: prediction horizon; D: retained OD entries.
+    choice_slices[B, T]: one choice-input record per sample and feature time slice.
+    T and its alignment with the forecast inputs are fixed by the architecture.
+    initial_choice: all coefficients and optional TasteNet weights.
+    settings: architecture, macro loss, reconstruction loss, optimizer,
+              epoch limits, lower-is-better validation metric, early stopping and seed.
+    settings.preprocessing: training-fitted transforms fixed for later splits.
+
+<b>OUTPUTS</b>
+    selected_system: matching choice, encoder and forecaster states from one epoch.
+    validation_score: the predeclared selection metric at that epoch.
+
+<span id="calibrate-one-cycle" class="procedure-line">PROCEDURE CALIBRATE_ONE_CYCLE(train, validation, initial_choice, settings)
+</span>    preprocessing &lt;- COPY(settings.preprocessing)
+    choice &lt;- COPY(initial_choice)
+    choice.preprocessing &lt;- COPY(preprocessing)
+    encoder, decoder &lt;- INITIALIZE_AUTOENCODER(settings)
+    forecaster &lt;- INITIALIZE_GAT_GRU(settings)
+
+    FREEZE(choice)
+    <b>FOR</b> each reconstruction epoch in the configured pretraining schedule
+        <b>FOR</b> each training batch
+            cstp &lt;- CSTP_BATCH(batch.choice_slices, choice)
+            embedding &lt;- ENCODE(cstp; encoder)
+            reconstructed &lt;- DECODE(embedding; decoder)
+            loss &lt;- RECONSTRUCTION_LOSS(reconstructed, cstp)
+            UPDATE(encoder, decoder) using gradients of loss
+        <b>END FOR</b>
+    <b>END FOR</b>
+
+    UNFREEZE(choice)
+    best_score &lt;- positive infinity
+    selected_system &lt;- empty
+    <b>FOR</b> each joint-training epoch up to the configured limit
+        <b>FOR</b> each training batch
+            <b>IF</b> batch.target_mask has no valid entries
+                <b>CONTINUE</b>
+            <b>END IF</b>
+            cstp &lt;- CSTP_BATCH(batch.choice_slices, choice)
+            embedding &lt;- ENCODE(cstp; encoder)
+            predicted_OD &lt;- FORECAST(batch.historical_OD, embedding,
+                                     batch.topology; forecaster)
+            loss &lt;- MACRO_LOSS(predicted_OD, batch.target_OD, batch.target_mask)
+            UPDATE(choice, encoder, forecaster) using gradients of loss
+        <b>END FOR</b>
+
+        score &lt;- VALIDATION_SCORE(choice, encoder, forecaster, validation)
+        <b>REQUIRE</b> score is finite
+        <b>IF</b> score &lt; best_score
+            selected_system &lt;- COPY(choice, encoder, forecaster, preprocessing)
+            best_score &lt;- score
+        <b>END IF</b>
+        <b>IF</b> the configured validation early-stopping rule is met
+            <b>BREAK</b>
+        <b>END IF</b>
+    <b>END FOR</b>
+    <b>REQUIRE</b> selected_system exists
+    <b>RETURN</b> selected_system, best_score
+<b>END PROCEDURE</b>
+
+<span id="cstp-batch" class="procedure-line">PROCEDURE CSTP_BATCH(choice_slices, choice)
+</span>    <b>FOR</b> each sample b and aligned feature time t
+        _, cstp[b, t, :, :] &lt;- CHOICE_AND_CSTP(choice_slices[b, t], choice)
+    <b>END FOR</b>
+    <b>RETURN</b> cstp  # Shape [B, T, D, S]; retain the sample and time alignment.
+<b>END PROCEDURE</b>
+
+<b>EVALUATION CONTRACT</b>
+    Compute validation forecasts in inference mode with fixed preprocessing.
+    Use only information available at each forecast origin as model inputs.
+    Validation targets enter the metric; training targets enter the training loss.
+    Aggregate the declared metric over the full split using its valid-entry mask.
+    For WMAPE, use the total absolute error divided by total observed flow;
+    report it as undefined when the observed-flow denominator is zero.
+    Retain the encoder for joint training; the reconstruction decoder is auxiliary
+    to pretraining. The joint objective here is the macroscopic prediction loss.
+</code></pre>
+      <a class="reader-next" href="iterative-calibration.html"><span>Continue reading</span><strong>03 · Iterative calibration <span aria-hidden="true">→</span></strong></a>
+    </article>
+  </div>
+</main>
+<footer class="reader-footer reader-shell"><span>DISCERN · Discrete Choice with Embedded Representation Networks</span><nav aria-label="Related resources"><a href="index.html">Project homepage</a><a href="poster.html">Research poster</a><a href="https://github.com/scholarhaozheng/DISCERN">GitHub repository</a></nav></footer>
+</body>
+</html>

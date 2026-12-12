@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0c1820">
+  <meta name="description" content="Repeated calibration, validation-based cycle selection, final evaluation and export of the retained discrete choice model.">
+  <title>Iterative calibration — DISCERN</title>
+  <link rel="canonical" href="https://scholarhaozheng.github.io/DISCERN/iterative-calibration.html">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="reader.css">
+  <script src="reader.js" defer></script>
+</head>
+<body class="reader-body">
+<a class="skip-link" href="#document">Skip to content</a>
+<header class="reader-header">
+  <div class="reader-shell reader-header-inner">
+    <a class="brand" href="index.html" aria-label="DISCERN project homepage"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M9 7v26h9c19 0 19-26 0-26H9Z"/><path d="M9 20h23"/><circle cx="9" cy="20" r="3"/><circle cx="31" cy="20" r="3"/></svg><span>DISCERN</span></a>
+    <a class="reader-home" href="index.html#resources">Project homepage <span aria-hidden="true">↗</span></a>
+  </div>
+</header>
+<main class="reader-shell" id="top">
+  <div class="reader-hero">
+    <p class="eyebrow">Research in progress · Algorithm pseudocode</p>
+    <h1>Iterative calibration</h1>
+    <p class="reader-lead">Repeated calibration, validation-based cycle selection, final evaluation and export of the retained discrete choice model.</p>
+  </div>
+  <div class="reader-grid">
+    <aside class="reader-sidebar" aria-label="Documentation navigation">
+      <details class="reader-navigation" open>
+        <summary>Reading guide &amp; modules</summary>
+        <nav aria-label="Reading route"><a href="pseudocode.html">Reading guide</a><a href="choice-and-cstp.html">01 · Choice and CSTP</a><a href="calibration.html">02 · Calibration cycle</a><a href="iterative-calibration.html" aria-current="page">03 · Iterative calibration</a><a href="method.html">Method and data</a></nav>
+      </details>
+      <details class="reader-contents" open>
+        <summary>On this page</summary>
+        <nav aria-label="On this page"><a href="#algorithm">Full algorithm</a><a href="#stability-vector">Stability vector</a><a href="#stable">Stable</a><a href="#iterative-calibration">Iterative calibration</a></nav>
+      </details>
+    </aside>
+    <article class="reader-article reader-algorithm" id="document">
+      <div class="algorithm-heading"><h2 id="algorithm">Full algorithm</h2><a class="inline-link" href="pseudocode/iterative_calibration.pseudo" download="iterative_calibration.pseudo">Download .pseudo</a></div>
+      <p class="algorithm-caption" id="code-hint">Structured pseudocode · Scroll horizontally to read long lines.</p>
+      <div class="code-actions"><button type="button" class="copy-code" hidden>Copy pseudocode</button><span class="copy-status" role="status" aria-live="polite"></span></div>
+      <pre class="algorithm-code" tabindex="0" aria-label="Iterative calibration pseudocode" aria-describedby="code-hint"><code><b>MODULE</b> Iterative calibration and retained choice model
+
+<b>PURPOSE</b>
+    Repeat calibration from the preceding choice state, select on validation,
+    evaluate the selected full system, and retain the standalone DCM.
+
+<b>INPUTS</b>
+    Disjoint chronological training, validation and test target periods.
+    initial_choice and the settings required by CALIBRATE_ONE_CYCLE.
+    max_cycles &gt;= 1; positive absolute, ratio and denominator tolerances.
+    Nonempty declared coefficient-ratio pairs (numerator j, denominator i).
+    Fixed raw training-derived reference contexts for hybrid coefficient diagnostics.
+
+<b>OUTPUTS</b>
+    retained_DCM; selected cycle; final OD metrics; stopping status.
+
+<span id="stability-vector" class="procedure-line">PROCEDURE STABILITY_VECTOR(choice, reference_contexts)
+</span>    <b>IF</b> choice.specification is STANDARD_MNL
+        <b>RETURN</b> choice.beta in the declared attribute order
+    <b>ELSE</b>
+        z_reference &lt;- APPLY_FIXED_CONTEXT_PREPROCESSING(reference_contexts,
+                                                        choice.preprocessing)
+        <b>RETURN</b> CONCATENATE(choice.beta,
+                           TASTENET(z_reference; choice.taste_weights))
+        # Fixed contexts compare generated tastes across cycles in consistent units.
+    <b>END IF</b>
+<b>END PROCEDURE</b>
+
+<span id="stable" class="procedure-line">PROCEDURE STABLE(previous, current, ratio_pairs, tolerances)
+</span>    <b>REQUIRE</b> previous and current are finite vectors with the same declared ordering
+    <b>IF</b> NORM(current - previous) &gt;= tolerances.absolute
+        <b>RETURN</b> false
+    <b>END IF</b>
+    <b>FOR</b> each (j, i) in ratio_pairs
+        <b>IF</b> ABS(current[i]) &lt;= tolerances.denominator
+           OR ABS(previous[i]) &lt;= tolerances.denominator
+            <b>RETURN</b> false  # The specified trade-off is undefined near zero.
+        <b>END IF</b>
+        change &lt;- ABS(current[j] / current[i] - previous[j] / previous[i])
+        <b>IF</b> change &gt;= tolerances.ratio
+            <b>RETURN</b> false
+        <b>END IF</b>
+    <b>END FOR</b>
+    <b>RETURN</b> true
+<b>END PROCEDURE</b>
+
+<span id="iterative-calibration" class="procedure-line">PROCEDURE ITERATIVE_CALIBRATION(train, validation, test, initial_choice, settings)
+</span>    previous_choice &lt;- COPY(initial_choice)
+    previous_choice.preprocessing &lt;- COPY(settings.preprocessing)
+    best_system &lt;- empty
+    best_score &lt;- positive infinity
+    stopping_status &lt;- cycle_limit
+
+    <b>FOR</b> cycle from 1 to settings.max_cycles
+        system, score &lt;- CALIBRATE_ONE_CYCLE(train, validation,
+                                            previous_choice, settings.for_cycle(cycle))
+        <b>IF</b> score &lt; best_score
+            best_system &lt;- COPY(system)
+            best_score &lt;- score
+            selected_cycle &lt;- cycle
+        <b>END IF</b>
+        before &lt;- STABILITY_VECTOR(previous_choice, settings.reference_contexts)
+        after &lt;- STABILITY_VECTOR(system.choice, settings.reference_contexts)
+        stable &lt;- STABLE(before, after, settings.ratio_pairs, settings.tolerances)
+        previous_choice &lt;- COPY(system.choice)
+        <b>IF</b> stable
+            stopping_status &lt;- parameter_and_ratio_stability
+            <b>BREAK</b>
+        <b>END IF</b>
+    <b>END FOR</b>
+
+    final_OD_metrics &lt;- EVALUATE_ONCE(best_system, test)
+    retained_DCM &lt;- COPY(best_system.choice, best_system.preprocessing,
+                         settings.attribute_names_and_units,
+                         settings.utility_specification,
+                         settings.choice_set_and_context_rules)
+    <b>RETURN</b> retained_DCM, selected_cycle, final_OD_metrics, stopping_status
+<b>END PROCEDURE</b>
+
+<b>RETAINED MODEL</b>
+    Standard MNL keeps its coefficients, utility definition and input conventions.
+    Hybrid TasteNet-MNL also keeps TasteNet architecture and weights, context
+    features and their transforms. Its learned taste function remains part of the DCM.
+    The autoencoder and OD forecaster are outside the retained choice model.
+    Apply PATH_PROBABILITIES to the retained model for new supported choice contexts.
+</code></pre>
+      <a class="reader-next" href="method.html"><span>Continue reading</span><strong>Method and data <span aria-hidden="true">→</span></strong></a>
+    </article>
+  </div>
+</main>
+<footer class="reader-footer reader-shell"><span>DISCERN · Discrete Choice with Embedded Representation Networks</span><nav aria-label="Related resources"><a href="index.html">Project homepage</a><a href="poster.html">Research poster</a><a href="https://github.com/scholarhaozheng/DISCERN">GitHub repository</a></nav></footer>
+</body>
+</html>

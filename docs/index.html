@@ -89,7 +89,7 @@
             <button role="tab" id="tab-calibrate" aria-controls="panel-calibrate" aria-selected="false" tabindex="-1" type="button"><span class="tab-glyph">∂ℒ</span>Calibrate</button>
           </div>
           <div class="method-panel" role="tabpanel" id="panel-choice" aria-labelledby="tab-choice" tabindex="0">
-            <div class="panel-copy"><p class="eyebrow">Interpretable choice module</p><h3>Path utilities and <br>choice probabilities</h3><p>A utility specification expresses how path attributes enter the choice model. A Logit transformation normalizes utilities across the feasible paths of each OD pair.</p><p>Standard MNL uses shared coefficients. A hybrid TasteNet–MNL specification adds tastes generated from observed context features.</p><a class="inline-link" href="choice-and-cstp.html">Read choice-module pseudocode</a></div>
+            <div class="panel-copy"><p class="eyebrow">Interpretable choice module</p><h3>Path utilities and <br>choice probabilities</h3><p>A utility specification expresses how path attributes enter the choice model. The multinomial Logit formula converts utilities into probabilities over the feasible paths of each OD pair.</p><p>Standard MNL uses shared coefficients. A hybrid TasteNet–MNL specification adds tastes generated from observed context features.</p><a class="inline-link" href="choice-and-cstp.html">Read choice-module pseudocode</a></div>
             <div class="panel-technical"><p class="equation-note">Standard MNL specification</p><div class="equation" aria-label="Standard MNL utility is the sum of shared coefficients times path attributes">V<sub>r</sub> = ∑<sub>k</sub> β<sub>k</sub>X<sub>rk</sub></div><div class="equation small-equation" aria-label="Path probability is the exponential of its utility divided by the sum over feasible paths">P<sub>r|od</sub> = <span class="fraction"><span>exp(V<sub>r</sub>)</span><span>∑<sub>j∈C<sub>od</sub></sub> exp(V<sub>j</sub>)</span></span></div><dl><div><dt>Inputs</dt><dd>Path attributes, feasible choice sets, choice parameters</dd></div><div><dt>Output</dt><dd>Path probabilities for each OD pair</dd></div></dl></div>
           </div>
           <div class="method-panel" role="tabpanel" id="panel-cstp" aria-labelledby="tab-cstp" tabindex="0">
@@ -120,7 +120,7 @@
 
     <section class="retained-section" id="calibration">
       <div class="shell section">
-        <div class="section-heading"><div><p class="eyebrow light">After calibration</p><h2>The calibrated<br><em>choice model.</em></h2></div><p class="section-intro">The auxiliary networks provide the learning environment. The retained DCM brings its fitted utility structure into standalone choice inference.</p></div>
+        <div class="section-heading"><div><p class="eyebrow light">After calibration</p><h2>The calibrated<br><em>choice model.</em></h2></div><p class="section-intro">The retained DCM uses its fitted utility specification to calculate route-choice probabilities. The auxiliary encoder and OD predictor are used during calibration.</p></div>
         <div class="retained-layout" data-tab-group>
           <div class="retained-mark" aria-hidden="true"><span class="beta-orbit orbit-one"></span><span class="beta-orbit orbit-two"></span><span class="beta-core">β̂</span><span class="orbit-label">CALIBRATED CHOICE MODEL</span></div>
           <div class="retained-content">

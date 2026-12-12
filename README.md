@@ -31,7 +31,7 @@ Macro-to-micro calibration of route choice using observed OD flows</p>
 
 ## Overview
 
-**Can observed demand help calibrate the route choices that shape it?**
+**Can observed OD flows help calibrate the parameters of a route-choice model?**
 
 DISCERN studies this question by embedding a discrete choice model (DCM) in a differentiable OD prediction framework. Path attributes become utilities, utilities become choice probabilities, and those probabilities become a structured representation of the transport network. An auxiliary predictor combines this representation with historical OD flows. Its prediction error supplies the learning signal for calibrating the choice model.
 
@@ -74,7 +74,7 @@ Here, $C_{od}$ is the feasible candidate-path set and $\delta_{rs}$ indicates wh
 
 ## Retained choice model
 
-The choice model is the object of calibration. The representation encoder and OD forecaster provide its learning environment.
+Gradients of the OD prediction loss propagate through the auxiliary forecaster and encoder to update the choice parameters.
 
 | Specification | Components retained for route-choice inference |
 | --- | --- |
